@@ -1,0 +1,239 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserSettings(data, uid) {
+      return data.userId == uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() <= 150 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 100 &&
+        data.role in ['Schüler', 'Eltern/Admin'] &&
+        data.themeId is string && data.themeId.size() >= 1 && data.themeId.size() <= 40 &&
+        data.schoolModeActive is bool &&
+        data.brightness is int && data.brightness >= 20 && data.brightness <= 100 &&
+        data.volume is int && data.volume >= 0 && data.volume <= 100 &&
+        data.introStyle in ['hauptschule', 'comic3panel'] &&
+        data.tutorialCompleted is bool &&
+        data.tutorialAudioMode in ['sound', 'silent'] &&
+        data.bootModeEnabled is bool &&
+        data.watchStickerId is string && data.watchStickerId.size() >= 1 && data.watchStickerId.size() <= 30 &&
+        data.watchStickerNote is string && data.watchStickerNote.size() <= 120 &&
+        data.phoneConnected is bool &&
+        data.phoneDeviceName is string && data.phoneDeviceName.size() <= 80 &&
+        data.watchConnected is bool &&
+        data.watchDeviceName is string && data.watchDeviceName.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubjectFolder(data, uid) {
+      return data.userId == uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.ceReihe in ['1er-Reihe', '2er-Reihe', '3er-Reihe', '4er-Reihe'] &&
+        data.teacher is string && data.teacher.size() <= 100 &&
+        data.room is string && data.room.size() <= 60 &&
+        data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudyDocument(data, uid) {
+      return data.userId == uid &&
+        data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.kind in ['Hefteintrag', 'Arbeitsblatt', 'Buchseite', 'Spickzettel', 'Präsentation'] &&
+        data.content is string && data.content.size() <= 30000 &&
+        (!('aiSummary' in data) || data.aiSummary == null || (data.aiSummary is string && data.aiSummary.size() <= 10000)) &&
+        data.updatedLabel is string && data.updatedLabel.size() <= 60 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFlashcard(data, uid) {
+      return data.userId == uid &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+        data.front is string && data.front.size() >= 1 && data.front.size() <= 500 &&
+        data.back is string && data.back.size() >= 1 && data.back.size() <= 1500 &&
+        data.mastered is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudyTask(data, uid) {
+      return data.userId == uid &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+        data.dueDate is string && data.dueDate.size() <= 60 &&
+        data.done is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlannerEntry(data, uid) {
+      return data.userId == uid &&
+        data.day is string && data.day.size() >= 1 && data.day.size() <= 30 &&
+        data.timeRange is string && data.timeRange.size() >= 1 && data.timeRange.size() <= 40 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+        data.room is string && data.room.size() <= 60 &&
+        data.teacher is string && data.teacher.size() <= 100 &&
+        data.ceReihe is string && data.ceReihe.size() <= 40 &&
+        data.completed is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'email', 'className', 'role', 'themeId',
+          'schoolModeActive', 'brightness', 'volume', 'introStyle',
+          'tutorialCompleted', 'tutorialAudioMode', 'bootModeEnabled',
+          'watchStickerId', 'watchStickerNote', 'phoneConnected',
+          'phoneDeviceName', 'watchConnected', 'watchDeviceName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'email', 'className', 'role', 'themeId',
+          'schoolModeActive', 'brightness', 'volume', 'introStyle',
+          'tutorialCompleted', 'tutorialAudioMode', 'bootModeEnabled',
+          'watchStickerId', 'watchStickerNote', 'phoneConnected',
+          'phoneDeviceName', 'watchConnected', 'watchDeviceName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'className', 'role', 'themeId',
+          'schoolModeActive', 'brightness', 'volume', 'introStyle',
+          'tutorialCompleted', 'tutorialAudioMode', 'bootModeEnabled',
+          'watchStickerId', 'watchStickerNote', 'phoneConnected',
+          'phoneDeviceName', 'watchConnected', 'watchDeviceName',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(subjectId) &&
+          incoming().keys().hasAll(['userId', 'name', 'ceReihe', 'teacher', 'room', 'progress', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'ceReihe', 'teacher', 'room', 'progress', 'createdAt', 'updatedAt']) &&
+          isValidSubjectFolder(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(subjectId) &&
+          isValidSubjectFolder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'ceReihe', 'teacher', 'room', 'progress', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(docId) &&
+          incoming().keys().hasAll(['userId', 'subjectId', 'title', 'kind', 'content', 'updatedLabel', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'subjectId', 'title', 'kind', 'content', 'aiSummary', 'updatedLabel', 'createdAt', 'updatedAt']) &&
+          isValidStudyDocument(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(docId) &&
+          isValidStudyDocument(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'title', 'kind', 'content', 'aiSummary', 'updatedLabel', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /flashcards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(cardId) &&
+          incoming().keys().hasAll(['userId', 'subject', 'front', 'back', 'mastered', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'subject', 'front', 'back', 'mastered', 'createdAt', 'updatedAt']) &&
+          isValidFlashcard(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(cardId) &&
+          isValidFlashcard(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'front', 'back', 'mastered', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'subject', 'title', 'dueDate', 'done', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'subject', 'title', 'dueDate', 'done', 'createdAt', 'updatedAt']) &&
+          isValidStudyTask(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidStudyTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'title', 'dueDate', 'done', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /planner/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'day', 'timeRange', 'subject', 'room', 'teacher', 'ceReihe', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'day', 'timeRange', 'subject', 'room', 'teacher', 'ceReihe', 'completed', 'createdAt', 'updatedAt']) &&
+          isValidPlannerEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+          isValidPlannerEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['day', 'timeRange', 'subject', 'room', 'teacher', 'ceReihe', 'completed', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+.gradle/
+.DS_Store
+*.log
+*-debug.log
+.env
+local.properties

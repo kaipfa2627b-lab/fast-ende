@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Skoolz OS user profile and cross-device OS settings stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "className": { "type": "string" },
+        "role": { "type": "string", "enum": ["Schüler", "Eltern/Admin"] },
+        "themeId": { "type": "string" },
+        "schoolModeActive": { "type": "boolean" },
+        "brightness": { "type": "integer" },
+        "volume": { "type": "integer" },
+        "introStyle": { "type": "string", "enum": ["hauptschule", "comic3panel"] },
+        "tutorialCompleted": { "type": "boolean" },
+        "tutorialAudioMode": { "type": "string", "enum": ["sound", "silent"] },
+        "bootModeEnabled": { "type": "boolean" },
+        "watchStickerId": { "type": "string" },
+        "watchStickerNote": { "type": "string" },
+        "phoneConnected": { "type": "boolean" },
+        "phoneDeviceName": { "type": "string" },
+        "watchConnected": { "type": "boolean" },
+        "watchDeviceName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "email",
+        "className",
+        "role",
+        "themeId",
+        "schoolModeActive",
+        "brightness",
+        "volume",
+        "introStyle",
+        "tutorialCompleted",
+        "tutorialAudioMode",
+        "bootModeEnabled",
+        "watchStickerId",
+        "watchStickerNote",
+        "phoneConnected",
+        "phoneDeviceName",
+        "watchConnected",
+        "watchDeviceName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubjectFolder": {
+      "title": "SubjectFolder",
+      "description": "CE school binder subject folder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "ceReihe": { "type": "string", "enum": ["1er-Reihe", "2er-Reihe", "3er-Reihe", "4er-Reihe"] },
+        "teacher": { "type": "string" },
+        "room": { "type": "string" },
+        "progress": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "name", "ceReihe", "teacher", "room", "progress", "createdAt", "updatedAt"]
+    },
+    "StudyDocument": {
+      "title": "StudyDocument",
+      "description": "Note, worksheet, book page, Spickzettel, or presentation document inside a subject folder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "kind": { "type": "string", "enum": ["Hefteintrag", "Arbeitsblatt", "Buchseite", "Spickzettel", "Präsentation"] },
+        "content": { "type": "string" },
+        "aiSummary": { "type": "string" },
+        "updatedLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "subjectId", "title", "kind", "content", "updatedLabel", "createdAt", "updatedAt"]
+    },
+    "FlashcardItem": {
+      "title": "FlashcardItem",
+      "description": "Study flashcard synced across tablet and smartwatch.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "mastered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "subject", "front", "back", "mastered", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Homework and study checklist task.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "title": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "done": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "subject", "title", "dueDate", "done", "createdAt", "updatedAt"]
+    },
+    "PlannerEntry": {
+      "title": "PlannerEntry",
+      "description": "Weekly timetable entry synced to companion devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "day": { "type": "string" },
+        "timeRange": { "type": "string" },
+        "subject": { "type": "string" },
+        "room": { "type": "string" },
+        "teacher": { "type": "string" },
+        "ceReihe": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "day", "timeRange", "subject", "room", "teacher", "ceReihe", "completed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User profile and OS settings."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectFolder" },
+      "description": "User's CE subject folders."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/StudyDocument" },
+      "description": "User's study documents and Spickzettel."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/FlashcardItem" },
+      "description": "User's flashcards."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "User's study tasks."
+    },
+    "/users/{userId}/planner/{entryId}": {
+      "schema": { "$ref": "#/entities/PlannerEntry" },
+      "description": "User's weekly planner entries."
+    }
+  }
+}
